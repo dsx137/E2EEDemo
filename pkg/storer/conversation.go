@@ -9,11 +9,10 @@ import (
 )
 
 var (
-	ErrConversationNotFound                = errors.New("conversation not found")
-	ErrConversationAlreadyExists           = errors.New("conversation already exists")
-	ErrConversationMemberNotFound          = errors.New("conversation member not found")
-	ErrConversationMemberAlreadyExists     = errors.New("conversation member already exists")
-	ErrConversationMemberNotInConversation = errors.New("conversation member not in conversation")
+	ErrConversationNotFound            = errors.New("conversation not found")
+	ErrConversationAlreadyExists       = errors.New("conversation already exists")
+	ErrConversationMemberNotFound      = errors.New("conversation member not found")
+	ErrConversationMemberAlreadyExists = errors.New("conversation member already exists")
 )
 
 type Conversation struct {
@@ -41,13 +40,13 @@ func (s *Conversation) Delete(id string) {
 	s.conversationMap.Delete(id)
 }
 
-func (s *Conversation) Join(conversationId string, user common.User) error {
-	conversation, ok := s.conversationMap.Load(conversationId)
+func (s *Conversation) Join(convId string, user common.User) error {
+	conversation, ok := s.conversationMap.Load(convId)
 	if !ok {
 		return ErrConversationNotFound
 	}
 
-	l := s.keyedLocker.Locker(conversationId)
+	l := s.keyedLocker.Locker(convId)
 	defer l.Unlock()
 
 	if slices.Contains(conversation.Members, user.UserId) {
@@ -57,61 +56,62 @@ func (s *Conversation) Join(conversationId string, user common.User) error {
 	return nil
 }
 
-func (s *Conversation) Leave(conversationId string, userId common.UserId) error {
-	conversation, ok := s.conversationMap.Load(conversationId)
+func (s *Conversation) Leave(convId string, userId common.UserId) error {
+	conv, ok := s.conversationMap.Load(convId)
 	if !ok {
 		return ErrConversationNotFound
 	}
 
-	l := s.keyedLocker.Locker(conversationId)
+	l := s.keyedLocker.Locker(convId)
 	defer l.Unlock()
 
-	if !slices.Contains(conversation.Members, userId) {
+	if !slices.Contains(conv.Members, userId) {
 		return ErrConversationMemberNotFound
 	}
-	slices.DeleteFunc(conversation.Members, func(id common.UserId) bool {
+	conv.Members = slices.DeleteFunc(conv.Members, func(id common.UserId) bool {
 		return id == userId
 	})
 	return nil
 }
 
-func (s *Conversation) GetMembers(conversationId string) ([]common.UserId, error) {
-	conversation, ok := s.conversationMap.Load(conversationId)
+func (s *Conversation) GetMembers(convId string) ([]common.UserId, error) {
+	conv, ok := s.conversationMap.Load(convId)
 	if !ok {
 		return nil, ErrConversationNotFound
 	}
 
-	l := s.keyedLocker.RLocker(conversationId)
+	l := s.keyedLocker.RLocker(convId)
 	defer l.Unlock()
 
-	return conversation.Members, nil
+	return slices.Clone(conv.Members), nil
 }
 
-func (s *Conversation) AppendMessage(conversationId string, userId common.UserId, msgType common.MessageType, payload string) error {
-	conversation, ok := s.conversationMap.Load(conversationId)
+func (s *Conversation) AppendMessage(convId string, userId common.UserId, msgType common.MessageType, payload string) error {
+	conv, ok := s.conversationMap.Load(convId)
 	if !ok {
 		return ErrConversationNotFound
 	}
 
-	l := s.keyedLocker.Locker(conversationId)
+	l := s.keyedLocker.Locker(convId)
 	defer l.Unlock()
 
-	if !slices.Contains(conversation.Members, userId) {
+	if !slices.Contains(conv.Members, userId) {
 		return ErrConversationMemberNotFound
 	}
 
-	conversation.Messages = append(conversation.Messages, common.MakeMessage(len(conversation.Messages)+1, userId, msgType, payload))
+	message := common.MakeMessage(len(conv.Messages)+1, userId, msgType, payload)
+	conv.Messages = append(conv.Messages, message)
 	return nil
 }
 
-func (s *Conversation) GetMessages(conversationId string, sequence int) ([]common.Message, error) {
-	conversation, ok := s.conversationMap.Load(conversationId)
+func (s *Conversation) GetMessages(convId string, seq int) ([]common.Message, error) {
+	conv, ok := s.conversationMap.Load(convId)
 	if !ok {
 		return nil, ErrConversationNotFound
 	}
 
-	l := s.keyedLocker.RLocker(conversationId)
+	l := s.keyedLocker.RLocker(convId)
 	defer l.Unlock()
 
-	return conversation.Messages[sequence:], nil
+	return conv.Messages[seq:], nil
 }
