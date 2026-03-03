@@ -3,11 +3,11 @@ package client
 import (
 	"context"
 	"encoding/json"
+	"log/slog"
 	"sync"
 
 	"github.com/dsx137/e2ee_demo/pkg/notification"
 	"github.com/dsx137/gg-kit/pkg/ggkit"
-	"github.com/sirupsen/logrus"
 )
 
 type MiddlewareSubscriber struct {
@@ -22,16 +22,9 @@ type MiddlewareSubscriber struct {
 }
 
 func WithSubscriber(c Client) (Client, error) {
-	if middleware, ok := c.(*MiddlewareSubscriber); ok {
-		return middleware, nil
-	}
+	userId := c.User().UserId
 
-	base, ok := c.(*Impl)
-	if !ok {
-		return nil, ErrUnsupportedSubscriberBase
-	}
-
-	notifyCh, err := base.server.Subscribe(base.user.UserId)
+	notifyCh, err := c.Server().Subscribe(userId)
 	if err != nil {
 		return nil, err
 	}
@@ -40,7 +33,7 @@ func WithSubscriber(c Client) (Client, error) {
 	m := &MiddlewareSubscriber{
 		Client:      c,
 		cancel:      cancel,
-		unsubscribe: func() { base.server.Unsubscribe(base.user.UserId) },
+		unsubscribe: func() { c.Server().Unsubscribe(userId) },
 		msgCh:       make(chan notification.Msg, 100),
 		deviceCh:    make(chan notification.Device, 100),
 	}
@@ -65,47 +58,37 @@ func (c *MiddlewareSubscriber) initNotificationConsumers(ctx context.Context) {
 
 func (c *MiddlewareSubscriber) onMsgNotification(payload notification.Msg) {
 	user := c.User()
-	logrus.WithFields(logrus.Fields{
-		"method":          "onMsgNotification",
-		"user_id":         user.UserId.Id,
-		"device_id":       user.UserId.DeviceId,
-		"conversation_id": payload.ConversationId,
-	}).Debug("msg notification received")
+	slog.Info("msg notification received",
+		"method", "onMsgNotification",
+		"user_id", user.UserId.Id,
+		"device_id", user.UserId.DeviceId,
+		"conversation_id", payload.ConversationId,
+	)
 }
 
 func (c *MiddlewareSubscriber) onDeviceNotification(payload notification.Device) {
 	user := c.User()
-	logrus.WithFields(logrus.Fields{
-		"method":    "onDeviceNotification",
-		"user_id":   user.UserId.Id,
-		"device_id": user.UserId.DeviceId,
-		"payload":   payload,
-	}).Debug("device notification received")
+	slog.Info("device notification received",
+		"method", "onDeviceNotification",
+		"user_id", user.UserId.Id,
+		"device_id", user.UserId.DeviceId,
+		"payload", payload,
+	)
 }
 
 func (c *MiddlewareSubscriber) listenNotifications(ctx context.Context, notifyCh <-chan notification.Envelop) {
 	defer close(c.msgCh)
 	defer close(c.deviceCh)
 
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case envelop, ok := <-notifyCh:
-			if !ok {
-				if ctx.Err() == nil {
-					user := c.User()
-					logrus.WithError(ErrNotificationChannelClosed).WithFields(logrus.Fields{
-						"method":    "listenNotifications",
-						"user_id":   user.UserId.Id,
-						"device_id": user.UserId.DeviceId,
-					}).Error("notification channel closed")
-				}
-				return
-			}
-
-			c.handleNotification(envelop)
-		}
+	consume(ctx, notifyCh, c.handleNotification)
+	if ctx.Err() == nil {
+		user := c.User()
+		slog.Error("notification channel closed",
+			"method", "listenNotifications",
+			"user_id", user.UserId.Id,
+			"device_id", user.UserId.DeviceId,
+			"error", ErrNotificationChannelClosed,
+		)
 	}
 }
 
@@ -115,27 +98,30 @@ func (c *MiddlewareSubscriber) handleNotification(envelop notification.Envelop) 
 	switch envelop.Type {
 	case notification.NotificationTypeMsg:
 		if err := pushNotification(envelop.Payload, c.msgCh, ErrMsgNotificationDropped); err != nil {
-			logrus.WithError(err).WithFields(logrus.Fields{
-				"method":    "handleMsgNotification",
-				"user_id":   user.UserId.Id,
-				"device_id": user.UserId.DeviceId,
-			}).Error("failed to handle msg notification")
+			slog.Error("failed to handle msg notification",
+				"method", "handleMsgNotification",
+				"user_id", user.UserId.Id,
+				"device_id", user.UserId.DeviceId,
+				"error", err,
+			)
 		}
 	case notification.NotificationTypeDevice:
 		if err := pushNotification(envelop.Payload, c.deviceCh, ErrDeviceNotificationDropped); err != nil {
-			logrus.WithError(err).WithFields(logrus.Fields{
-				"method":    "handleDeviceNotification",
-				"user_id":   user.UserId.Id,
-				"device_id": user.UserId.DeviceId,
-			}).Error("failed to handle device notification")
+			slog.Error("failed to handle device notification",
+				"method", "handleDeviceNotification",
+				"user_id", user.UserId.Id,
+				"device_id", user.UserId.DeviceId,
+				"error", err,
+			)
 		}
 	default:
-		logrus.WithError(ErrUnexpectedNotification).WithFields(logrus.Fields{
-			"method":    "handleNotification",
-			"user_id":   user.UserId.Id,
-			"device_id": user.UserId.DeviceId,
-			"type":      envelop.Type,
-		}).Error("unknown notification type")
+		slog.Error("unknown notification type",
+			"method", "handleNotification",
+			"user_id", user.UserId.Id,
+			"device_id", user.UserId.DeviceId,
+			"type", envelop.Type,
+			"error", ErrUnexpectedNotification,
+		)
 	}
 }
 
@@ -156,8 +142,8 @@ func pushNotification[T any](payload string, ch chan<- T, droppedErr error) erro
 }
 
 func consume[T any](ctx context.Context, ch <-chan T, fn func(T)) {
-	ggkit.ConsumeWithCtx(ctx, ch, func(_p0 T) bool {
-		fn(_p0)
+	ggkit.ConsumeWithCtx(ctx, ch, func(v T) bool {
+		fn(v)
 		return true
 	})
 }

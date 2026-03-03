@@ -1,11 +1,11 @@
 package server
 
 import (
+	"log/slog"
 	"time"
 
 	"github.com/dsx137/e2ee_demo/pkg/common"
 	"github.com/dsx137/e2ee_demo/pkg/notification"
-	"github.com/sirupsen/logrus"
 )
 
 type MiddlewareLogging struct {
@@ -26,142 +26,154 @@ func (s *MiddlewareLogging) Subscribe(userId common.UserId) (<-chan notification
 	start := time.Now()
 	ch, err := s.Server.Subscribe(userId)
 	if err != nil {
-		logrus.WithError(err).WithFields(logrus.Fields{
-			"method":    "Subscribe",
-			"user_id":   userId.Id,
-			"device_id": userId.DeviceId,
-		}).Error("server subscribe failed")
+		slog.Error("server subscribe failed",
+			"method", "Subscribe",
+			"user_id", userId.Id,
+			"device_id", userId.DeviceId,
+			"error", err,
+		)
+		return ch, err
 	}
-	logrus.WithFields(logrus.Fields{
-		"method":    "Subscribe",
-		"user_id":   userId.Id,
-		"device_id": userId.DeviceId,
-		"cost":      time.Since(start),
-	}).Info("server subscribe done")
-	return ch, err
+	slog.Info("server subscribe done",
+		"method", "Subscribe",
+		"user_id", userId.Id,
+		"device_id", userId.DeviceId,
+		"cost", time.Since(start),
+	)
+	return ch, nil
 }
 
 func (s *MiddlewareLogging) Unsubscribe(userId common.UserId) {
 	start := time.Now()
 	s.Server.Unsubscribe(userId)
-	logrus.WithFields(logrus.Fields{
-		"method":    "Unsubscribe",
-		"user_id":   userId.Id,
-		"device_id": userId.DeviceId,
-		"cost":      time.Since(start),
-	}).Info("server unsubscribe done")
+	slog.Info("server unsubscribe done",
+		"method", "Unsubscribe",
+		"user_id", userId.Id,
+		"device_id", userId.DeviceId,
+		"cost", time.Since(start),
+	)
 }
 
 func (s *MiddlewareLogging) CreateConversation(id string) error {
 	start := time.Now()
 	err := s.Server.CreateConversation(id)
 	if err != nil {
-		logrus.WithError(err).WithFields(logrus.Fields{
-			"method":          "CreateConversation",
-			"conversation_id": id,
-		}).Error("create conversation failed")
+		slog.Error("create conversation failed",
+			"method", "CreateConversation",
+			"conversation_id", id,
+			"error", err,
+		)
+		return err
 	}
-	logrus.WithFields(logrus.Fields{
-		"method":          "CreateConversation",
-		"conversation_id": id,
-		"cost":            time.Since(start),
-	}).Info("create conversation done")
-	return err
+	slog.Info("create conversation done",
+		"method", "CreateConversation",
+		"conversation_id", id,
+		"cost", time.Since(start),
+	)
+	return nil
 }
 
 func (s *MiddlewareLogging) DeleteConversation(id string) {
 	start := time.Now()
 	s.Server.DeleteConversation(id)
-	logrus.WithFields(logrus.Fields{
-		"method":          "DeleteConversation",
-		"conversation_id": id,
-		"cost":            time.Since(start),
-	}).Info("delete conversation done")
+	slog.Info("delete conversation done",
+		"method", "DeleteConversation",
+		"conversation_id", id,
+		"cost", time.Since(start),
+	)
 }
 
 func (s *MiddlewareLogging) JoinConversation(convId string, user common.User) error {
 	start := time.Now()
 	err := s.Server.JoinConversation(convId, user)
 	if err != nil {
-		logrus.WithError(err).WithFields(logrus.Fields{
-			"method":          "JoinConversation",
-			"conversation_id": convId,
-			"user_id":         user.UserId.Id,
-			"device_id":       user.UserId.DeviceId,
-		}).Error("join conversation failed")
+		slog.Error("join conversation failed",
+			"method", "JoinConversation",
+			"conversation_id", convId,
+			"user_id", user.UserId.Id,
+			"device_id", user.UserId.DeviceId,
+			"error", err,
+		)
+		return err
 	}
-	logrus.WithFields(logrus.Fields{
-		"method":          "JoinConversation",
-		"conversation_id": convId,
-		"user_id":         user.UserId.Id,
-		"device_id":       user.UserId.DeviceId,
-		"cost":            time.Since(start),
-	}).Info("join conversation done")
-	return err
+	slog.Info("join conversation done",
+		"method", "JoinConversation",
+		"conversation_id", convId,
+		"user_id", user.UserId.Id,
+		"device_id", user.UserId.DeviceId,
+		"cost", time.Since(start),
+	)
+	return nil
 }
 
 func (s *MiddlewareLogging) LeaveConversation(convId string, userId common.UserId) error {
 	start := time.Now()
 	err := s.Server.LeaveConversation(convId, userId)
 	if err != nil {
-		logrus.WithError(err).WithFields(logrus.Fields{
-			"method":          "LeaveConversation",
-			"conversation_id": convId,
-			"user_id":         userId.Id,
-			"device_id":       userId.DeviceId,
-		}).Error("leave conversation failed")
+		slog.Error("leave conversation failed",
+			"method", "LeaveConversation",
+			"conversation_id", convId,
+			"user_id", userId.Id,
+			"device_id", userId.DeviceId,
+			"error", err,
+		)
+		return err
 	}
-	logrus.WithFields(logrus.Fields{
-		"method":          "LeaveConversation",
-		"conversation_id": convId,
-		"user_id":         userId.Id,
-		"device_id":       userId.DeviceId,
-		"cost":            time.Since(start),
-	}).Info("leave conversation done")
-	return err
+	slog.Info("leave conversation done",
+		"method", "LeaveConversation",
+		"conversation_id", convId,
+		"user_id", userId.Id,
+		"device_id", userId.DeviceId,
+		"cost", time.Since(start),
+	)
+	return nil
 }
 
 func (s *MiddlewareLogging) SendMessage(convId string, userId common.UserId, msgType common.MessageType, payload string) error {
 	start := time.Now()
 	err := s.Server.SendMessage(convId, userId, msgType, payload)
 	if err != nil {
-		logrus.WithError(err).WithFields(logrus.Fields{
-			"method":          "SendMessage",
-			"conversation_id": convId,
-			"user_id":         userId.Id,
-			"device_id":       userId.DeviceId,
-			"msg_type":        msgType,
-			"payload_len":     len(payload),
-		}).Error("send message failed")
+		slog.Error("send message failed",
+			"method", "SendMessage",
+			"conversation_id", convId,
+			"user_id", userId.Id,
+			"device_id", userId.DeviceId,
+			"msg_type", msgType,
+			"payload_len", len(payload),
+			"error", err,
+		)
+		return err
 	}
-	logrus.WithFields(logrus.Fields{
-		"method":          "SendMessage",
-		"conversation_id": convId,
-		"user_id":         userId.Id,
-		"device_id":       userId.DeviceId,
-		"msg_type":        msgType,
-		"payload_len":     len(payload),
-		"cost":            time.Since(start),
-	}).Info("send message done")
-	return err
+	slog.Info("send message done",
+		"method", "SendMessage",
+		"conversation_id", convId,
+		"user_id", userId.Id,
+		"device_id", userId.DeviceId,
+		"msg_type", msgType,
+		"payload_len", len(payload),
+		"cost", time.Since(start),
+	)
+	return nil
 }
 
 func (s *MiddlewareLogging) GetMessages(convId string, seq int) ([]common.Message, error) {
 	start := time.Now()
 	messages, err := s.Server.GetMessages(convId, seq)
 	if err != nil {
-		logrus.WithError(err).WithFields(logrus.Fields{
-			"method":          "GetMessages",
-			"conversation_id": convId,
-			"seq":             seq,
-		}).Error("get messages failed")
+		slog.Error("get messages failed",
+			"method", "GetMessages",
+			"conversation_id", convId,
+			"seq", seq,
+			"error", err,
+		)
+		return messages, err
 	}
-	logrus.WithFields(logrus.Fields{
-		"method":          "GetMessages",
-		"conversation_id": convId,
-		"seq":             seq,
-		"message_count":   len(messages),
-		"cost":            time.Since(start),
-	}).Info("get messages done")
-	return messages, err
+	slog.Info("get messages done",
+		"method", "GetMessages",
+		"conversation_id", convId,
+		"seq", seq,
+		"message_count", len(messages),
+		"cost", time.Since(start),
+	)
+	return messages, nil
 }

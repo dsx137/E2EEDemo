@@ -13,6 +13,7 @@ var (
 	ErrConversationAlreadyExists       = errors.New("conversation already exists")
 	ErrConversationMemberNotFound      = errors.New("conversation member not found")
 	ErrConversationMemberAlreadyExists = errors.New("conversation member already exists")
+	ErrConversationInvalidSeq          = errors.New("conversation invalid sequence")
 )
 
 type Conversation struct {
@@ -28,6 +29,9 @@ func NewConversation() *Conversation {
 }
 
 func (s *Conversation) Create(id string) error {
+	unlock := s.keyedLocker.Lock(id)
+	defer unlock()
+
 	if _, ok := s.conversationMap.Load(id); ok {
 		return ErrConversationAlreadyExists
 	}
@@ -37,17 +41,20 @@ func (s *Conversation) Create(id string) error {
 }
 
 func (s *Conversation) Delete(id string) {
+	unlock := s.keyedLocker.Lock(id)
+	defer unlock()
+
 	s.conversationMap.Delete(id)
 }
 
 func (s *Conversation) Join(convId string, user common.User) error {
+	unlock := s.keyedLocker.Lock(convId)
+	defer unlock()
+
 	conversation, ok := s.conversationMap.Load(convId)
 	if !ok {
 		return ErrConversationNotFound
 	}
-
-	unlock := s.keyedLocker.Lock(convId)
-	defer unlock()
 
 	if slices.Contains(conversation.Members, user.UserId) {
 		return ErrConversationMemberAlreadyExists
@@ -57,13 +64,13 @@ func (s *Conversation) Join(convId string, user common.User) error {
 }
 
 func (s *Conversation) Leave(convId string, userId common.UserId) error {
+	unlock := s.keyedLocker.Lock(convId)
+	defer unlock()
+
 	conv, ok := s.conversationMap.Load(convId)
 	if !ok {
 		return ErrConversationNotFound
 	}
-
-	unlock := s.keyedLocker.Lock(convId)
-	defer unlock()
 
 	if !slices.Contains(conv.Members, userId) {
 		return ErrConversationMemberNotFound
@@ -75,25 +82,25 @@ func (s *Conversation) Leave(convId string, userId common.UserId) error {
 }
 
 func (s *Conversation) GetMembers(convId string) ([]common.UserId, error) {
+	unlock := s.keyedLocker.RLock(convId)
+	defer unlock()
+
 	conv, ok := s.conversationMap.Load(convId)
 	if !ok {
 		return nil, ErrConversationNotFound
 	}
 
-	unlock := s.keyedLocker.RLock(convId)
-	defer unlock()
-
 	return slices.Clone(conv.Members), nil
 }
 
 func (s *Conversation) AppendMessage(convId string, userId common.UserId, msgType common.MessageType, payload string) error {
+	unlock := s.keyedLocker.Lock(convId)
+	defer unlock()
+
 	conv, ok := s.conversationMap.Load(convId)
 	if !ok {
 		return ErrConversationNotFound
 	}
-
-	unlock := s.keyedLocker.Lock(convId)
-	defer unlock()
 
 	if !slices.Contains(conv.Members, userId) {
 		return ErrConversationMemberNotFound
@@ -105,13 +112,16 @@ func (s *Conversation) AppendMessage(convId string, userId common.UserId, msgTyp
 }
 
 func (s *Conversation) GetMessages(convId string, seq int) ([]common.Message, error) {
+	unlock := s.keyedLocker.RLock(convId)
+	defer unlock()
+
 	conv, ok := s.conversationMap.Load(convId)
 	if !ok {
 		return nil, ErrConversationNotFound
 	}
+	if seq < 0 || seq > len(conv.Messages) {
+		return nil, ErrConversationInvalidSeq
+	}
 
-	unlock := s.keyedLocker.RLock(convId)
-	defer unlock()
-
-	return conv.Messages[seq:], nil
+	return slices.Clone(conv.Messages[seq:]), nil
 }

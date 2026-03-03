@@ -21,6 +21,10 @@ func (c *Impl) User() common.User {
 	return c.user
 }
 
+func (c *Impl) Server() server.Server {
+	return c.server
+}
+
 func (c *Impl) Close() {
 }
 

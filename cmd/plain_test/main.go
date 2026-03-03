@@ -2,13 +2,14 @@ package main
 
 import (
 	"fmt"
+	"log/slog"
+	"time"
 
 	"github.com/dsx137/e2ee_demo/pkg/client"
 	"github.com/dsx137/e2ee_demo/pkg/common"
+	"github.com/dsx137/e2ee_demo/pkg/logging"
 	"github.com/dsx137/e2ee_demo/pkg/server"
 	"github.com/dsx137/e2ee_demo/pkg/util"
-	"github.com/dsx137/gg-logging/pkg/logging"
-	"github.com/sirupsen/logrus"
 )
 
 var alice = common.User{
@@ -46,6 +47,7 @@ func main() {
 	must(aliceClient.JoinConversation(convId))
 	must(bobClient.JoinConversation(convId))
 	must(aliceClient.SendTextMessage(convId, "hello bob"))
+	time.Sleep(100 * time.Millisecond)
 
 	messages, err := bobClient.GetMessages(convId, 0)
 	must(err)
@@ -58,6 +60,7 @@ func main() {
 
 func must(err error) {
 	if err != nil {
-		logrus.Fatal(err)
+		slog.Error("plain test failed", "error", err)
+		panic(err)
 	}
 }

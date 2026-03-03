@@ -4,6 +4,7 @@ import (
 	"errors"
 
 	"github.com/dsx137/e2ee_demo/pkg/common"
+	"github.com/dsx137/e2ee_demo/pkg/server"
 )
 
 var (
@@ -16,6 +17,7 @@ var (
 
 type Client interface {
 	User() common.User
+	Server() server.Server
 	Close()
 
 	CreateConversation(convId string) error
