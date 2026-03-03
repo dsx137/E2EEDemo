@@ -1,24 +1,22 @@
 package server
 
 import (
-	"github.com/dsx137/e2ee_demo/pkg/common"
-	"github.com/dsx137/e2ee_demo/pkg/notification"
-	"github.com/dsx137/e2ee_demo/pkg/storer"
+	"github.com/dsx137/e2ee_demo/internal/common"
 )
 
 type Impl struct {
-	storer *storer.Storer
-	pusher *notification.Pusher
+	storer *Storer
+	pusher *Pusher
 }
 
 func NewImpl() *Impl {
 	return &Impl{
-		storer: storer.NewStorer(),
-		pusher: notification.NewPusher(),
+		storer: NewStorer(),
+		pusher: NewPusher(),
 	}
 }
 
-func (s *Impl) Subscribe(userId common.UserId) (<-chan notification.Envelop, error) {
+func (s *Impl) Subscribe(userId common.UserId) (<-chan common.NotificationEnvelop, error) {
 	return s.pusher.Subscribe(userId)
 }
 
@@ -53,7 +51,7 @@ func (s *Impl) SendMessage(convId string, userId common.UserId, msgType common.M
 		return err
 	}
 
-	notif, err := notification.MakeNotificationMsg(convId)
+	notif, err := common.MakeNotificationMsg(convId)
 	if err != nil {
 		return err
 	}

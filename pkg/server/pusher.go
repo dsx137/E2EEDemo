@@ -1,11 +1,11 @@
-package notification
+package server
 
 import (
 	"errors"
 	"fmt"
 
-	"github.com/dsx137/e2ee_demo/pkg/common"
-	"github.com/dsx137/e2ee_demo/pkg/util"
+	"github.com/dsx137/e2ee_demo/internal/common"
+	"github.com/dsx137/e2ee_demo/internal/util"
 	"github.com/dsx137/gg-kit/pkg/ggkit"
 )
 
@@ -16,17 +16,17 @@ var (
 
 type Pusher struct {
 	keyedLocker ggkit.KeyedLocker[common.UserId]
-	subscribers *ggkit.SyncMap[common.UserId, chan Envelop]
+	subscribers *ggkit.SyncMap[common.UserId, chan common.NotificationEnvelop]
 }
 
 func NewPusher() *Pusher {
 	return &Pusher{
 		keyedLocker: ggkit.NewMapKeyedLocker[common.UserId](),
-		subscribers: ggkit.NewSyncMap[common.UserId, chan Envelop](),
+		subscribers: ggkit.NewSyncMap[common.UserId, chan common.NotificationEnvelop](),
 	}
 }
 
-func (p *Pusher) Subscribe(userId common.UserId) (<-chan Envelop, error) {
+func (p *Pusher) Subscribe(userId common.UserId) (<-chan common.NotificationEnvelop, error) {
 	unlock := p.keyedLocker.Lock(userId)
 	defer unlock()
 
@@ -34,7 +34,7 @@ func (p *Pusher) Subscribe(userId common.UserId) (<-chan Envelop, error) {
 		return nil, ErrUserAlreadySubscribed
 	}
 
-	ch := make(chan Envelop, 100)
+	ch := make(chan common.NotificationEnvelop, 100)
 	p.subscribers.Store(userId, ch)
 	return ch, nil
 }
@@ -52,7 +52,7 @@ func (p *Pusher) Unsubscribe(userId common.UserId) {
 	close(ch)
 }
 
-func (p *Pusher) Push(userIds []common.UserId, notif Envelop) error {
+func (p *Pusher) Push(userIds []common.UserId, notif common.NotificationEnvelop) error {
 	droppedUsers := make([]common.UserId, 0)
 	userIds = util.Deduplicate(userIds)
 	for _, userId := range userIds {

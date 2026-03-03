@@ -6,7 +6,7 @@ import (
 	"log/slog"
 	"sync"
 
-	"github.com/dsx137/e2ee_demo/pkg/notification"
+	"github.com/dsx137/e2ee_demo/internal/common"
 	"github.com/dsx137/gg-kit/pkg/ggkit"
 )
 
@@ -17,8 +17,8 @@ type MiddlewareSubscriber struct {
 	unsubscribe func()
 	closeOnce   sync.Once
 
-	msgCh    chan notification.Msg
-	deviceCh chan notification.Device
+	msgCh    chan common.NotificationMsg
+	deviceCh chan common.NotificationDevice
 }
 
 func WithSubscriber(c Client) (Client, error) {
@@ -34,8 +34,8 @@ func WithSubscriber(c Client) (Client, error) {
 		Client:      c,
 		cancel:      cancel,
 		unsubscribe: func() { c.Server().Unsubscribe(userId) },
-		msgCh:       make(chan notification.Msg, 100),
-		deviceCh:    make(chan notification.Device, 100),
+		msgCh:       make(chan common.NotificationMsg, 100),
+		deviceCh:    make(chan common.NotificationDevice, 100),
 	}
 
 	m.initNotificationConsumers(ctx)
@@ -56,7 +56,7 @@ func (c *MiddlewareSubscriber) initNotificationConsumers(ctx context.Context) {
 	go consume(ctx, c.deviceCh, c.onDeviceNotification)
 }
 
-func (c *MiddlewareSubscriber) onMsgNotification(payload notification.Msg) {
+func (c *MiddlewareSubscriber) onMsgNotification(payload common.NotificationMsg) {
 	user := c.User()
 	slog.Info("msg notification received",
 		"method", "onMsgNotification",
@@ -66,7 +66,7 @@ func (c *MiddlewareSubscriber) onMsgNotification(payload notification.Msg) {
 	)
 }
 
-func (c *MiddlewareSubscriber) onDeviceNotification(payload notification.Device) {
+func (c *MiddlewareSubscriber) onDeviceNotification(payload common.NotificationDevice) {
 	user := c.User()
 	slog.Info("device notification received",
 		"method", "onDeviceNotification",
@@ -76,7 +76,7 @@ func (c *MiddlewareSubscriber) onDeviceNotification(payload notification.Device)
 	)
 }
 
-func (c *MiddlewareSubscriber) listenNotifications(ctx context.Context, notifyCh <-chan notification.Envelop) {
+func (c *MiddlewareSubscriber) listenNotifications(ctx context.Context, notifyCh <-chan common.NotificationEnvelop) {
 	defer close(c.msgCh)
 	defer close(c.deviceCh)
 
@@ -92,11 +92,11 @@ func (c *MiddlewareSubscriber) listenNotifications(ctx context.Context, notifyCh
 	}
 }
 
-func (c *MiddlewareSubscriber) handleNotification(envelop notification.Envelop) {
+func (c *MiddlewareSubscriber) handleNotification(envelop common.NotificationEnvelop) {
 	user := c.User()
 
 	switch envelop.Type {
-	case notification.NotificationTypeMsg:
+	case common.NotificationTypeMsg:
 		if err := pushNotification(envelop.Payload, c.msgCh, ErrMsgNotificationDropped); err != nil {
 			slog.Error("failed to handle msg notification",
 				"method", "handleMsgNotification",
@@ -105,7 +105,7 @@ func (c *MiddlewareSubscriber) handleNotification(envelop notification.Envelop) 
 				"error", err,
 			)
 		}
-	case notification.NotificationTypeDevice:
+	case common.NotificationTypeDevice:
 		if err := pushNotification(envelop.Payload, c.deviceCh, ErrDeviceNotificationDropped); err != nil {
 			slog.Error("failed to handle device notification",
 				"method", "handleDeviceNotification",

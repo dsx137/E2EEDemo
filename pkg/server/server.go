@@ -1,12 +1,11 @@
 package server
 
 import (
-	"github.com/dsx137/e2ee_demo/pkg/common"
-	"github.com/dsx137/e2ee_demo/pkg/notification"
+	"github.com/dsx137/e2ee_demo/internal/common"
 )
 
 type Server interface {
-	Subscribe(userId common.UserId) (<-chan notification.Envelop, error)
+	Subscribe(userId common.UserId) (<-chan common.NotificationEnvelop, error)
 	Unsubscribe(userId common.UserId)
 	CreateConversation(id string) error
 	DeleteConversation(id string)

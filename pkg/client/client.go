@@ -3,7 +3,7 @@ package client
 import (
 	"errors"
 
-	"github.com/dsx137/e2ee_demo/pkg/common"
+	"github.com/dsx137/e2ee_demo/internal/common"
 	"github.com/dsx137/e2ee_demo/pkg/server"
 )
 

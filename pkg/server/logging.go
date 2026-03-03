@@ -4,8 +4,8 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/dsx137/e2ee_demo/pkg/common"
-	"github.com/dsx137/e2ee_demo/pkg/notification"
+	"github.com/dsx137/e2ee_demo/internal/common"
+	"github.com/dsx137/e2ee_demo/internal/notification"
 )
 
 type MiddlewareLogging struct {
@@ -22,7 +22,7 @@ func WithLogging(server Server) (Server, error) {
 	}, nil
 }
 
-func (s *MiddlewareLogging) Subscribe(userId common.UserId) (<-chan notification.Envelop, error) {
+func (s *MiddlewareLogging) Subscribe(userId common.UserId) (<-chan notification.NotificationEnvelop, error) {
 	start := time.Now()
 	ch, err := s.Server.Subscribe(userId)
 	if err != nil {
