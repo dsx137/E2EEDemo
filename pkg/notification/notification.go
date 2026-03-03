@@ -5,42 +5,42 @@ import "encoding/json"
 type NotificationType string
 
 const (
-	NotificationTypeMsg     NotificationType = "msg"
-	NotificationTypeControl NotificationType = "ctl"
+	NotificationTypeMsg    NotificationType = "msg"
+	NotificationTypeDevice NotificationType = "dev"
 )
 
-type Notification struct {
+type Envelop struct {
 	Type    NotificationType `json:"type"`
 	Payload string           `json:"payload"`
 }
 
-type PayloadMsg struct {
+type Msg struct {
 	ConversationId string `json:"conversation_id"`
 }
 
-func MakeNotificationMsg(convId string) (Notification, error) {
-	payloadBytes, err := json.Marshal(PayloadMsg{ConversationId: convId})
+func MakeNotificationMsg(convId string) (Envelop, error) {
+	payloadBytes, err := json.Marshal(Msg{ConversationId: convId})
 	if err != nil {
-		return Notification{}, err
+		return Envelop{}, err
 	}
 
-	return Notification{
+	return Envelop{
 		Type:    NotificationTypeMsg,
 		Payload: string(payloadBytes),
 	}, nil
 }
 
-type PayloadDevice struct {
+type Device struct {
 }
 
-func MakeNotificationDevice() (Notification, error) {
-	payloadBytes, err := json.Marshal(PayloadDevice{})
+func MakeNotificationDevice() (Envelop, error) {
+	payloadBytes, err := json.Marshal(Device{})
 	if err != nil {
-		return Notification{}, err
+		return Envelop{}, err
 	}
 
-	return Notification{
-		Type:    NotificationTypeControl,
+	return Envelop{
+		Type:    NotificationTypeDevice,
 		Payload: string(payloadBytes),
 	}, nil
 }

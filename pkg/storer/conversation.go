@@ -46,8 +46,8 @@ func (s *Conversation) Join(convId string, user common.User) error {
 		return ErrConversationNotFound
 	}
 
-	l := s.keyedLocker.Locker(convId)
-	defer l.Unlock()
+	unlock := s.keyedLocker.Lock(convId)
+	defer unlock()
 
 	if slices.Contains(conversation.Members, user.UserId) {
 		return ErrConversationMemberAlreadyExists
@@ -62,8 +62,8 @@ func (s *Conversation) Leave(convId string, userId common.UserId) error {
 		return ErrConversationNotFound
 	}
 
-	l := s.keyedLocker.Locker(convId)
-	defer l.Unlock()
+	unlock := s.keyedLocker.Lock(convId)
+	defer unlock()
 
 	if !slices.Contains(conv.Members, userId) {
 		return ErrConversationMemberNotFound
@@ -80,8 +80,8 @@ func (s *Conversation) GetMembers(convId string) ([]common.UserId, error) {
 		return nil, ErrConversationNotFound
 	}
 
-	l := s.keyedLocker.RLocker(convId)
-	defer l.Unlock()
+	unlock := s.keyedLocker.RLock(convId)
+	defer unlock()
 
 	return slices.Clone(conv.Members), nil
 }
@@ -92,8 +92,8 @@ func (s *Conversation) AppendMessage(convId string, userId common.UserId, msgTyp
 		return ErrConversationNotFound
 	}
 
-	l := s.keyedLocker.Locker(convId)
-	defer l.Unlock()
+	unlock := s.keyedLocker.Lock(convId)
+	defer unlock()
 
 	if !slices.Contains(conv.Members, userId) {
 		return ErrConversationMemberNotFound
@@ -110,8 +110,8 @@ func (s *Conversation) GetMessages(convId string, seq int) ([]common.Message, er
 		return nil, ErrConversationNotFound
 	}
 
-	l := s.keyedLocker.RLocker(convId)
-	defer l.Unlock()
+	unlock := s.keyedLocker.RLock(convId)
+	defer unlock()
 
 	return conv.Messages[seq:], nil
 }

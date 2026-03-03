@@ -16,32 +16,32 @@ var (
 
 type Pusher struct {
 	keyedLocker ggkit.KeyedLocker[common.UserId]
-	subscribers *ggkit.SyncMap[common.UserId, chan Notification]
+	subscribers *ggkit.SyncMap[common.UserId, chan Envelop]
 }
 
 func NewPusher() *Pusher {
 	return &Pusher{
 		keyedLocker: ggkit.NewMapKeyedLocker[common.UserId](),
-		subscribers: ggkit.NewSyncMap[common.UserId, chan Notification](),
+		subscribers: ggkit.NewSyncMap[common.UserId, chan Envelop](),
 	}
 }
 
-func (p *Pusher) Subscribe(userId common.UserId) (<-chan Notification, error) {
-	l := p.keyedLocker.Locker(userId)
-	defer l.Unlock()
+func (p *Pusher) Subscribe(userId common.UserId) (<-chan Envelop, error) {
+	unlock := p.keyedLocker.Lock(userId)
+	defer unlock()
 
 	if _, exists := p.subscribers.Load(userId); exists {
 		return nil, ErrUserAlreadySubscribed
 	}
 
-	ch := make(chan Notification, 100)
+	ch := make(chan Envelop, 100)
 	p.subscribers.Store(userId, ch)
 	return ch, nil
 }
 
 func (p *Pusher) Unsubscribe(userId common.UserId) {
-	l := p.keyedLocker.Locker(userId)
-	defer l.Unlock()
+	unlock := p.keyedLocker.Lock(userId)
+	defer unlock()
 
 	ch, exists := p.subscribers.Load(userId)
 	if !exists {
@@ -52,14 +52,14 @@ func (p *Pusher) Unsubscribe(userId common.UserId) {
 	close(ch)
 }
 
-func (p *Pusher) Push(userIds []common.UserId, notif Notification) error {
+func (p *Pusher) Push(userIds []common.UserId, notif Envelop) error {
 	droppedUsers := make([]common.UserId, 0)
 	userIds = util.Deduplicate(userIds)
 	for _, userId := range userIds {
-		l := p.keyedLocker.RLocker(userId)
+		unlock := p.keyedLocker.RLock(userId)
 		ch, exists := p.subscribers.Load(userId)
 		if !exists {
-			l.Unlock()
+			unlock()
 			continue
 		}
 
@@ -68,7 +68,7 @@ func (p *Pusher) Push(userIds []common.UserId, notif Notification) error {
 		default:
 			droppedUsers = append(droppedUsers, userId)
 		}
-		l.Unlock()
+		unlock()
 	}
 
 	if len(droppedUsers) > 0 {

@@ -6,7 +6,7 @@ import (
 )
 
 type Server interface {
-	Subscribe(userId common.UserId) (<-chan notification.Notification, error)
+	Subscribe(userId common.UserId) (<-chan notification.Envelop, error)
 	Unsubscribe(userId common.UserId)
 	CreateConversation(id string) error
 	DeleteConversation(id string)

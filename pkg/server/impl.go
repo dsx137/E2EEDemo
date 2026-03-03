@@ -11,14 +11,14 @@ type Impl struct {
 	pusher *notification.Pusher
 }
 
-func NewServer() *Impl {
+func NewImpl() *Impl {
 	return &Impl{
 		storer: storer.NewStorer(),
 		pusher: notification.NewPusher(),
 	}
 }
 
-func (s *Impl) Subscribe(userId common.UserId) (<-chan notification.Notification, error) {
+func (s *Impl) Subscribe(userId common.UserId) (<-chan notification.Envelop, error) {
 	return s.pusher.Subscribe(userId)
 }
 
@@ -60,7 +60,7 @@ func (s *Impl) SendMessage(convId string, userId common.UserId, msgType common.M
 
 	err = s.pusher.Push(members, notif)
 	if err != nil {
-
+		return err
 	}
 
 	return nil
