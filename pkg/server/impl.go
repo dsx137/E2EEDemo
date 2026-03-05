@@ -2,17 +2,19 @@ package server
 
 import (
 	"github.com/dsx137/e2ee_demo/internal/common"
+	"github.com/dsx137/e2ee_demo/pkg/server/pusher"
+	"github.com/dsx137/e2ee_demo/pkg/server/storer"
 )
 
 type Impl struct {
-	storer *Storer
-	pusher *Pusher
+	storer *storer.Storer
+	pusher *pusher.Pusher
 }
 
 func NewImpl() *Impl {
 	return &Impl{
-		storer: NewStorer(),
-		pusher: NewPusher(),
+		storer: storer.NewStorer(),
+		pusher: pusher.NewPusher(),
 	}
 }
 

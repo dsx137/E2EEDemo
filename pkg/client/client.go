@@ -4,6 +4,7 @@ import (
 	"errors"
 
 	"github.com/dsx137/e2ee_demo/internal/common"
+	"github.com/dsx137/e2ee_demo/internal/util"
 	"github.com/dsx137/e2ee_demo/pkg/server"
 )
 
@@ -14,6 +15,12 @@ var (
 	ErrDeviceNotificationDropped = errors.New("device notification dropped")
 	ErrUnsupportedSubscriberBase = errors.New("unsupported subscriber base")
 )
+
+type Middleware = func(client Client) (Client, error)
+
+func New(impl Client, middlewares ...Middleware) (Client, error) {
+	return util.Sandwich[Client](impl, middlewares...)
+}
 
 type Client interface {
 	User() common.User

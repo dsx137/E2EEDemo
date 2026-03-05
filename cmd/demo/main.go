@@ -3,7 +3,7 @@ package main
 import (
 	"log/slog"
 
-	"github.com/dsx137/e2ee_demo/pkg/logging"
+	"github.com/dsx137/e2ee_demo/internal/logging"
 )
 
 func main() {

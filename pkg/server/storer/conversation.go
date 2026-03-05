@@ -1,4 +1,4 @@
-package server
+package storer
 
 import (
 	"errors"
@@ -7,22 +7,6 @@ import (
 	"github.com/dsx137/e2ee_demo/internal/common"
 	"github.com/dsx137/gg-kit/pkg/ggkit"
 )
-
-type Storer struct {
-	conversation *Conversation
-}
-
-func NewStorer() *Storer {
-	return &Storer{
-		conversation: NewConversation(),
-	}
-}
-
-func (s *Storer) Conversation() *Conversation {
-	return s.conversation
-}
-
-/////////////////////////////////////////////////////////////////////////////////
 
 var (
 	ErrConversationNotFound            = errors.New("conversation not found")

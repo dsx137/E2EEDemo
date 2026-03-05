@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/dsx137/e2ee_demo/internal/common"
-	"github.com/dsx137/e2ee_demo/internal/notification"
 )
 
 type MiddlewareLogging struct {
@@ -22,7 +21,7 @@ func WithLogging(server Server) (Server, error) {
 	}, nil
 }
 
-func (s *MiddlewareLogging) Subscribe(userId common.UserId) (<-chan notification.NotificationEnvelop, error) {
+func (s *MiddlewareLogging) Subscribe(userId common.UserId) (<-chan common.NotificationEnvelop, error) {
 	start := time.Now()
 	ch, err := s.Server.Subscribe(userId)
 	if err != nil {

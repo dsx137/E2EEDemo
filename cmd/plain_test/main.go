@@ -5,11 +5,11 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/dsx137/e2ee_demo/internal/common"
+	"github.com/dsx137/e2ee_demo/internal/logging"
+	"github.com/dsx137/e2ee_demo/internal/util"
 	"github.com/dsx137/e2ee_demo/pkg/client"
-	"github.com/dsx137/e2ee_demo/pkg/common"
-	"github.com/dsx137/e2ee_demo/pkg/logging"
 	"github.com/dsx137/e2ee_demo/pkg/server"
-	"github.com/dsx137/e2ee_demo/pkg/util"
 )
 
 var alice = common.User{
@@ -30,13 +30,13 @@ var bob = common.User{
 
 func main() {
 	logging.Init()
-	s, err := util.Sandwich[server.Server](server.NewImpl(), server.WithLogging)
+	s, err := server.New(server.NewImpl(), server.WithLogging)
 	must(err)
 
-	aliceClient, err := util.Sandwich[client.Client](client.NewImpl(s, alice), client.WithSubscriber)
+	aliceClient, err := client.New(client.NewImpl(s, alice), client.WithSubscriber, client.WithLogging)
 	must(err)
 
-	bobClient, err := util.Sandwich[client.Client](client.NewImpl(s, bob), client.WithSubscriber)
+	bobClient, err := client.New(client.NewImpl(s, bob), client.WithSubscriber, client.WithLogging)
 	must(err)
 
 	defer aliceClient.Close()
